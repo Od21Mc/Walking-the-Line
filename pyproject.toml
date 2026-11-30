@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "walking-the-line"
 version = "0.1.0"
-description = "Inspectable graph-guided sparse encoding and causal sequence modeling"
+description = "Graph-guided sparse input encoding and causal sequence modeling"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"

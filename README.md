@@ -1,64 +1,58 @@
 # Walking the Line
 
-Graph-guided sparse input encoding for causal industrial sequence prediction.
+Graph-guided sparse input encoding with a causal Transformer for industrial sequence prediction.
 
-The implementation uses co-presence relationships between measurements to build a weighted graph. Anchored random walks define sparse supports for an input projection, and a causal Transformer models the temporal sequence of those representations. Historical histogram-gradient-boosted and LightGBM baselines are provided as separate modules.
+The model builds a weighted graph from measurement co-presence, samples anchored random walks and converts their visited nodes into fixed sparse input supports. A masked projection maps diagnostic observations into a representation processed by a causal Transformer. The repository also includes history-aware Histogram Gradient Boosting and LightGBM baselines.
 
-The repository is organized for code inspection and experimentation with the random-walk component. **No benchmark datasets, preprocessed records, checkpoints, benchmark predictions or numerical evaluation results are distributed. Synthetic numerical fixtures are included for code regression tests.** The examples and tests use generated data only.
+## Architecture
 
-## Find the relevant code
+Each measurement contributes four input channels: a robustly scaled value, an observation indicator, the change in scaled value and the change in observation status. A graph node corresponds to one measurement. By default, three weighted random walks of length five are sampled per node; each walk defines one row of the input projection mask.
 
-| Area | Entry point |
+The mask preserves the set of visited nodes, but not their order, repetition counts or individual transition probabilities. The masked projection is followed by GELU, dropout, learned ordinal position embeddings, causal Transformer layers and a binary prediction head. See [Architecture](docs/architecture.md) and [Random walks and sparse supports](docs/random_walk.md) for the underlying definitions.
+
+## Source layout
+
+| Component | Module |
 |---|---|
-| Co-presence graph and Ochiai weights | [`graph/co_presence.py`](src/walking_the_line/graph/co_presence.py) |
-| Weighted walk sampling and transition trace | [`graph/walks.py`](src/walking_the_line/graph/walks.py) |
-| Walk-to-support projection | [`graph/masks.py`](src/walking_the_line/graph/masks.py) |
-| Masked RW-in encoder | [`models/encoder.py`](src/walking_the_line/models/encoder.py) |
+| Co-presence similarity and graph adjacency | [`graph/co_presence.py`](src/walking_the_line/graph/co_presence.py) |
+| Weighted random-walk sampling and transition traces | [`graph/walks.py`](src/walking_the_line/graph/walks.py) |
+| Binary sparse support construction | [`graph/masks.py`](src/walking_the_line/graph/masks.py) |
+| RW-in encoder and masked projection | [`models/encoder.py`](src/walking_the_line/models/encoder.py) |
 | Causal Transformer and prediction head | [`models/transformer.py`](src/walking_the_line/models/transformer.py) |
-| Dataset-neutral binary training | [`training.py`](src/walking_the_line/training.py) |
-| Causal history features for trees | [`baselines/history.py`](src/walking_the_line/baselines/history.py) |
-| HGB and LightGBM | [`baselines/trees.py`](src/walking_the_line/baselines/trees.py) |
+| Dataset-neutral model fitting | [`training.py`](src/walking_the_line/training.py) |
+| Sequence input schema and validation | [`data/sequences.py`](src/walking_the_line/data/sequences.py) |
+| Historical feature construction | [`baselines/history.py`](src/walking_the_line/baselines/history.py) |
+| Histogram Gradient Boosting and LightGBM | [`baselines/trees.py`](src/walking_the_line/baselines/trees.py) |
 
-## Install
+## Installation
 
-Requires Python 3.10 or newer.
+Python 3.10 or later is required.
 
 ```bash
 python -m pip install -e '.[dev,lightgbm]'
-python scripts/inspect_random_walk.py
-python scripts/synthetic_pipeline_demo.py
-python scripts/train_synthetic.py
-python scripts/check_notebooks.py
-python -m pytest -q
 ```
 
-The optional LightGBM dependency is required only to run its baseline. The random-walk model and the HGB baseline are independent of LightGBM.
+LightGBM is optional when using only the RW-in Transformer or the scikit-learn HGB baseline.
 
 ## Examples
 
-The two notebooks are written for this source layout and start from synthetic inputs:
+The repository includes two notebooks using generated data only:
 
-- [`01_graph_walk_mask_demo.ipynb`](notebooks/01_graph_walk_mask_demo.ipynb) follows weighted transitions through to the final sparse mask.
-- [`02_model_and_baselines.ipynb`](notebooks/02_model_and_baselines.ipynb) runs the RW-in Transformer, trains a binary predictor on separate synthetic partitions and constructs historical tree inputs.
+- [`01_graph_walk_mask_demo.ipynb`](notebooks/01_graph_walk_mask_demo.ipynb): co-presence graph, sampled paths, transition traces and sparse masks.
+- [`02_model_and_baselines.ipynb`](notebooks/02_model_and_baselines.ipynb): model inference, synthetic binary fitting and history-aware tree features.
 
-Both notebooks are distributed without saved outputs or previous execution traces. `scripts/check_notebooks.py` runs their pure-Python cells against synthetic data.
+Equivalent command-line demonstrations are available in [`scripts/`](scripts/). Automated tests run with:
 
-## Model outline
+```bash
+python -m pytest -q
+```
 
-A measurement corresponds to one graph node. For an input with `D` measurements and four channels per measurement, three length-five walks are sampled per node by default. Every walk produces one binary support row over `4D` input coordinates. The original order of visits can be inspected using `inspect_walk`; the encoder itself collapses repeated visits to distinct nodes and does **not** use path order.
+## Data and documentation
 
-The masked projection is followed by GELU, dropout and a two-layer causal Transformer with learned ordinal positions. A binary head produces a score for each valid sequence position. The architecture and its limits are detailed in [`docs/architecture.md`](docs/architecture.md).
+No raw or preprocessed benchmark datasets, trained checkpoints, model predictions or experimental performance results are included. Dataset conversion and target construction are external to this package. The input interface accepts preprocessed sequence batches; the same generic interface can accommodate externally prepared industrial data.
 
-## Data interfaces
-
-The public benchmark workflows supported by the code are Bosch, SCANIA and C-MAPSS. Dataset conversion and target construction are intentionally external: pass preprocessed, aligned sequences to the model and the baselines through the documented [`SequenceBatch`](src/walking_the_line/data/sequences.py) contract. No data is downloaded automatically. See [`docs/data_contract.md`](docs/data_contract.md) for the strict missing-data and padding conventions. For a minimal training example see [`docs/training.md`](docs/training.md).
-
-Historical HGB and LightGBM implementations use fitting-only robust statistics, previous observations, running summaries, elapsed steps and the selected age/window representation. See [`docs/baselines.md`](docs/baselines.md) and [`configs/tree_baselines.json`](configs/tree_baselines.json).
-
-## Testing and modification
-
-`tests/` contains deterministic full-mask checksums, numerical forward and one-step optimization fixtures, malformed-input checks, causal-attention and causal-history tests. These checks are deliberately independent of access to benchmark files. If you change walk selection, keep the before/after masks and run the checks described in [`docs/random_walk_guide.md`](docs/random_walk_guide.md).
+Technical documentation is provided for the [input contract](docs/data_contract.md), [training API](docs/training.md), [tree baselines](docs/baselines.md), [model architecture](docs/architecture.md) and [random-walk encoding](docs/random_walk.md).
 
 ## License
 
-MIT. See [`LICENSE`](LICENSE).
+Distributed under the [MIT License](LICENSE).
