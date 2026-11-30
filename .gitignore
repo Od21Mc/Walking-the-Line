@@ -1,0 +1,45 @@
+# Local environments and machine-generated files
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+
+# Datasets, private exports, predictions and checkpoints
+/data/
+/datasets/
+/outputs/
+/results/
+/checkpoints/
+*.csv
+*.tsv
+*.parquet
+*.feather
+*.npz
+*.npy
+*.pt
+*.pth
+*.ckpt
+*.pkl
+*.pickle
+*_summary.json
+*_report.json
+*holdout*.json
+*.log
+
+# Local configuration, tokens and archives
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.zip
+*.7z
+*.tar.gz
+.DS_Store
