@@ -112,8 +112,8 @@ def fit_binary_model(fit: SequenceBatch, stop: SequenceBatch, *, seed: int = 7, 
     ``fit`` supplies the co-presence graph, normalization statistics and
     optimization batches. ``stop`` is used only for checkpoint selection.
     Both must be constructed independently by the caller. An optional static
-    ``mask`` lets a reviewer compare alternative graph samplers with identical
-    optimization and Transformer code; it must be built on fitting data only.
+    ``mask`` optionally supplies a static support built from fitting data.
+    The remaining optimization and Transformer code is unchanged.
 
     Optimization uses padding-masked BCEWithLogits with the fitting-set
     negative/positive ratio, AdamW, gradient clipping and AP-based early
