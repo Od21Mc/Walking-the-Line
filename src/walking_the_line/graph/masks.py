@@ -13,8 +13,7 @@ def paths_to_mask(paths: list[list[int]], num_nodes: int, channels: int = 4) -> 
 
     Repeated visits are collapsed; the order of visits is *not* represented by
     the masked linear layer. Channels are stored as contiguous blocks across
-    nodes, not interleaved per node. This distinction is worth preserving in
-    any follow-up architecture that uses walk order explicitly.
+    nodes, not interleaved per node. The mask therefore omits temporal ordering within each sampled path.
     """
     if channels < 1 or num_nodes < 1:
         raise ValueError("channels and num_nodes must be positive")
