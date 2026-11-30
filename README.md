@@ -19,8 +19,6 @@ The repository is organized for code inspection and experimentation with the ran
 | Causal history features for trees | [`baselines/history.py`](src/walking_the_line/baselines/history.py) |
 | HGB and LightGBM | [`baselines/trees.py`](src/walking_the_line/baselines/trees.py) |
 
-For a suggested review sequence, start at [`docs/supervisor_review.md`](docs/supervisor_review.md).
-
 ## Install
 
 Requires Python 3.10 or newer.
