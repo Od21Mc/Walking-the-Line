@@ -1,6 +1,6 @@
 # Binary model training
 
-The `training.py` module exposes a small, dataset-neutral fitting interface for inspecting changes to the RW-in encoder. It uses the four-channel input and fixed walk-defined support described in [architecture.md](architecture.md). It does not contain dataset-specific target construction, segmentation or publication metrics.
+The `training.py` module exposes a dataset-neutral fitting interface for the RW-in encoder and causal Transformer. It uses the four-channel input and fixed walk-defined support described in [architecture.md](architecture.md). It does not contain dataset-specific target construction, segmentation or publication metrics.
 
 ## Inputs and fitting boundaries
 
@@ -23,8 +23,8 @@ For a complete runnable example using **generated observations**, run `python sc
 
 `TrainingConfig` defaults to 80 epochs, patience 12, batch size 32, AdamW with learning rate 1e-4 and weight decay 1e-3, gradient clipping at 2.0, dropout 0.1 and an AP-improvement threshold of 1e-4. The positive class receives the fitting-set negative/positive ratio in the binary cross-entropy loss. The number of Transformer heads defaults to the largest divisor of the walk count up to eight; feed-forward width defaults to four times the number of walks. These architectural choices can be overridden without changing graph-sampling code.
 
-A reviewer can supply an alternative static support through `fit_binary_model(..., mask=custom_mask)`. This does **not** validate how the support was built. Construct it using fitting data only, preserve the desired capacity controls and maintain subject-disjoint stopping and evaluation partitions.
+The `fit_binary_model(..., mask=custom_mask)` argument accepts a user-supplied static support. The fitting API does not validate the process that generated this mask. Support construction is expected to use fitting-set data only.
 
 ## Numerical safeguards
 
-The returned `TrainingResult` holds the best model state, fitting medians/MAD, and the static support. It does not write files or produce benchmark reports. Public synthetic regression fixtures verify the full mask, logits and one AdamW update. Train different variants on the same controlled split and retain independent evaluation data outside this repository.
+The returned `TrainingResult` holds the best model state, fitting medians/MAD, and the static support. It does not write files or produce benchmark reports. Public synthetic regression fixtures verify the full mask, logits and one AdamW update. The package does not perform benchmark-specific evaluation or maintain a separate benchmark test split.

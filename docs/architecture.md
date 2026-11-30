@@ -34,4 +34,4 @@ Learned ordinal embeddings are added to the encoder representations. The network
 
 The training example uses padding-masked binary cross-entropy, AdamW, gradient clipping and checkpoint selection on a separate stopping partition. It does not define benchmark-specific targets; see [`training.md`](training.md).
 
-The main extension points are the graph edge definition, the transition kernel, treatment of repeated visits and the representation of walk position. None requires replacing the causal Transformer.
+The graph construction and temporal modeling components are implemented in separate modules.
